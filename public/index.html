@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarePro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <button class="nav-toggle" id="nav-toggle" onclick="toggleMobileMenu()">☰</button>
+      <a href="#/" class="logo">
+        <img src="carepro-logo.png" alt="CarePro" style="height: 40px; width: auto;">
+      </a>
+      <div id="nav-search-container" class="nav-search hidden">
+        <input type="text" id="nav-search-input" placeholder="What service are you looking for?"
+          onkeyup="handleQuickSearch(event)">
+        <button onclick="executeSearch('nav')">🔍</button>
+      </div>
+    </div>
+    <nav class="nav-links" id="header-nav">
+      <!-- Dynamic Links -->
+    </nav>
+
+    <!-- Notification Dropdown -->
+    <div id="notification-dropdown" class="notification-dropdown hidden">
+      <div class="notification-header">
+        <h4>Notifications</h4>
+        <button class="mark-all-read-btn" onclick="markAllAsRead()">Mark all as read</button>
+      </div>
+      <div id="notification-list" class="notification-list">
+        <!-- Notifications will be dynamically populated -->
+      </div>
+    </div>
+  </header>
+  <main>
+    <!-- Client Dashboard Template -->
+    <template id="view-client-dashboard">
+      <div class="client-dashboard">
+        <div class="dashboard-greeting">
+          <h1 id="client-greeting">Hi, <span id="client-name">User</span>!</h1>
+          <p>Welcome back to CarePro</p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon">📦</div>
+            <div class="metric-content">
+              <h3 id="metric-orders">0</h3>
+              <p>Active Orders</p>
+              <button class="cta-btn small-btn"
+                onclick="event.stopPropagation(); window.location.hash='#/client/manage-orders'"
+                style="margin-top:0.5rem; font-size:0.8rem; padding:0.3rem 0.8rem;">Manage Orders</button>
+            </div>
+          </div>
+          <div class="metric-card" onclick="window.location.hash='#/client/requests'" style="cursor:pointer;">
+            <div class="metric-icon">📝</div>
+            <div class="metric-content">
+              <h3 id="metric-requests">0</h3>
+              <p>Requests</p>
+              <button class="cta-btn small-btn"
+                onclick="event.stopPropagation(); window.location.hash='#/client/post-request'"
+                style="margin-top:0.5rem; font-size:0.8rem; padding:0.3rem 0.8rem;">Post Request</button>
+            </div>
+          </div>
+          <div class="metric-card" onclick="window.location.hash='#/client/saved'" style="cursor:pointer;">
+            <div class="metric-icon">❤️</div>
+            <div class="metric-content">
+              <h3 id="metric-saved">0</h3>
+              <p>Saved Caregivers</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-section">
+          <h2>Browse Caregivers</h2>
+          <div id="dashboard-caregivers" class="services-grid-fiverr">
+            <!-- Caregiver cards will be populated here -->
+          </div>
+        </div>
+
+        <div class="dashboard-section">
+          <h2>Service Categories</h2>
+          <div id="dashboard-categories" class="services-grid">
+            <!-- Category cards will be populated here -->
+          </div>
+        </div>
+      </div>
+    </template>
+    <!-- View Container: Content will be swapped here -->
+    <div id="app-view">
+      <!-- Initial Home View (will be routed) -->
+    </div>
+
+    <!-- Templates for Views -->
+    <template id="view-home">
+      <section class="hero-fiverr">
+        <div class="hero-content">
+          <h1>Find the perfect <span>care assistant</span> for your family</h1>
+          <div class="hero-search">
+            <input type="text" id="hero-search-input" placeholder="Try 'elderly care' or 'nanny'"
+              onkeyup="handleQuickSearch(event)">
+            <button onclick="executeSearch('hero')">Search</button>
+          </div>
+          <div class="hero-popular">
+            <span>Popular:</span>
+            <a href="#/service?id=3">Adult/Elderly</a>
+            <a href="#/service?id=2">Childcare</a>
+            <a href="#/service?id=1">Home Care</a>
+            <a href="#/service?id=5">Post-Op</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="services-section" class="container">
+        <h2 style="text-align: left; margin-bottom: 2rem;">Popular Services</h2>
+        <div id="services-container" class="services-grid-fiverr">
+          <p class="loading">Loading services...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-caregiver-landing">
+      <section class="hero" id="caregiver-hero">
+        <h2>Turn Your Care into Career</h2>
+        <p>Earn sustainably by connecting with families who need you.</p>
+        <div class="hero-actions">
+          <a href="#/" class="outline-btn">I Need Care</a>
+        </div>
+        <button onclick="showSignup()" class="cta-btn">Join as Caregiver</button>
+      </section>
+    </template>
+
+    <template id="view-caregiver-dashboard">
+      <section id="caregiver-dashboard">
+        <h2>My Jobs Dashboard</h2>
+        <div style="text-align:center; margin-bottom:1rem; display:flex; gap:1rem; justify-content:center;">
+          <a href="#/caregiver/create-gig" class="cta-btn" style="text-decoration:none;">+ Create New Gig</a>
+          <a href="#/messages" class="outline-btn" style="text-decoration:none; padding: 0.75rem 1.5rem;">View
+            Messages</a>
+        </div>
+        <div id="jobs-container" class="services-grid">
+          <p class="loading">Loading jobs...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-login">
+      <section class="container"
+        style="max-width:400px; margin: 4rem auto; padding:2rem; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
+        <h2 style="text-align:center; margin-bottom:1.5rem;">Sign In to CarePro</h2>
+        <form id="login-form" onsubmit="submitLogin(event)">
+          <div class="form-group">
+            <label>Email Address / Username</label>
+            <input type="text" id="login-id" required placeholder="user@example.com" value="demo@carepro.com">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" required placeholder="••••••••" value="password123">
+          </div>
+          <button type="submit" class="cta-btn" style="width:100%;">Continue</button>
+        </form>
+        <div class="auth-divider">OR</div>
+        <button class="google-btn" onclick="googleSignin()">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18">
+          Continue with Google
+        </button>
+        <p style="text-align:center; margin-top:1.5rem; font-size:0.9rem; color: #666;">
+          New to CarePro? <a href="#/signup" style="color: var(--primary-blue); font-weight: bold;">Join now</a>
+        </p>
+      </section>
+    </template>
+
+    <template id="view-signup">
+      <section class="container"
+        style="max-width:400px; margin: 4rem auto; padding:2rem; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
+        <h2 style="text-align:center; margin-bottom:1.5rem;">Join CarePro</h2>
+        <form id="signup-user-form" onsubmit="submitUserSignup(event)">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="signup-user-email" required placeholder="email@example.com">
+          </div>
+          <div class="form-group">
+            <label>Choose a Username</label>
+            <input type="text" id="signup-user-name" required placeholder="username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="signup-user-password" required placeholder="••••••••">
+          </div>
+          <p style="font-size: 0.8rem; color: #888; margin-bottom: 1.5rem;">
+            By joining, you agree to CarePro's Terms of Service and Privacy Policy.
+          </p>
+          <button type="submit" class="cta-btn" style="width:100%;">Join</button>
+        </form>
+        <div class="auth-divider">OR</div>
+        <button class="google-btn" onclick="googleSignin()">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18">
+          Continue with Google
+        </button>
+        <p style="text-align:center; margin-top:1.5rem; font-size:0.9rem; color: #666;">
+          Already a member? <a href="#/login" style="color: var(--primary-blue); font-weight: bold;">Sign In</a>
+        </p>
+      </section>
+    </template>
+
+    <template id="view-create-gig">
+      <section class="container">
+        <h2>Create a New Gig</h2>
+        <form id="create-gig-form" onsubmit="submitGig(event)" style="max-width:500px; margin:auto; text-align:left;">
+          <div class="form-group">
+            <label>Gig Title</label>
+            <input type="text" id="gig-title" placeholder="e.g. Professional Elderly Care" required>
+          </div>
+          <div class="form-group">
+            <label>Service Category</label>
+            <select id="gig-service">
+              <option value="1">Elderly Care</option>
+              <option value="2">Childcare</option>
+              <option value="3">Post-Op Care</option>
+              <!-- Add others as needed -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Price (₦)</label>
+            <input type="number" id="gig-price" placeholder="2500" required>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="gig-description" rows="4" placeholder="Describe what you offer..."></textarea>
+          </div>
+          <button type="submit" class="submit-btn">Publish Gig</button>
+          <div style="text-align:center; margin-top:1rem;">
+            <a href="#/caregiver/dashboard">Cancel</a>
+          </div>
+        </form>
+      </section>
+    </template>
+
+    <template id="view-client-bookings">
+      <section id="client-bookings">
+        <h2>My Active Bookings</h2>
+        <div style="text-align:center; margin: 1rem; display:flex; gap:1rem; justify-content:center;">
+          <a href="#/" style="padding:0.5rem 1rem;">Back to Home</a>
+          <a href="#/messages" class="outline-btn" style="text-decoration:none; padding: 0.5rem 1rem;">View Messages</a>
+        </div>
+        <div id="client-bookings-container" class="services-grid"></div>
+      </section>
+    </template>
+
+
+    <template id="view-client-requests">
+      <section class="container" style="padding: 3rem 1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
+          <div style="display:flex; flex-direction:column; gap:0.5rem;">
+            <button class="cta-btn secondary" onclick="window.location.hash='#/client/dashboard'"
+              style="width:fit-content; font-size:0.9rem;">&larr; Back to Dashboard</button>
+            <h2>My Requests</h2>
+          </div>
+          <button class="cta-btn" onclick="window.location.hash='#/client/post-request'">Post New Request</button>
+        </div>
+        <div id="client-requests-list" class="requests-list">
+          <p class="loading">Loading requests...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-manage-orders">
+      <section class="container" style="padding: 3rem 1rem;">
+        <div style="margin-bottom: 1rem;">
+          <button class="cta-btn secondary" onclick="window.location.hash='#/client/dashboard'"
+            style="font-size:0.9rem;">&larr; Back to Dashboard</button>
+        </div>
+        <h2>Manage Orders</h2>
+
+        <div class="tabs" style="margin-top:1.5rem; border-bottom:1px solid #ddd; margin-bottom:2rem;">
+          <button class="tab-btn active" onclick="filterOrders('all', this)">All Orders</button>
+          <button class="tab-btn" onclick="filterOrders('active', this)">Active</button>
+          <button class="tab-btn" onclick="filterOrders('completed', this)">Completed</button>
+          <button class="tab-btn" onclick="filterOrders('cancelled', this)">Cancelled</button>
+        </div>
+
+        <div id="manage-orders-list">
+          <p>Loading orders...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-post-request">
+      <section class="container" style="max-width:600px; margin: 3rem auto;">
+        <h2>Post a Job Brief</h2>
+        <p style="margin-bottom:1.5rem; color:#666;">Describe the care you need, and qualified caregivers will apply.
+        </p>
+        <form id="post-request-form" onsubmit="submitPostRequest(event)"
+          style="background:white; padding:2rem; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.05); border:1px solid #eee;">
+          <div class="form-group">
+            <label>Title of Request</label>
+            <input type="text" id="req-title" placeholder="e.g. Need Weekend Companion for Elderly Father" required>
+          </div>
+          <div class="form-group">
+            <label>Service Category</label>
+            <select id="req-category">
+              <option value="Elderly Care">Elderly Care</option>
+              <option value="Childcare">Childcare</option>
+              <option value="Home Care">Home Care</option>
+              <option value="Post-Op">Post-Op Care</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Budget (₦)</label>
+            <input type="number" id="req-budget" placeholder="e.g. 50000" required>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="req-description" rows="5" placeholder="Detailed requirements, hours needed, etc."
+              required></textarea>
+          </div>
+          <button type="submit" class="cta-btn" style="width:100%;">Post Request</button>
+        </form>
+      </section>
+    </template>
+
+    <template id="view-saved-caregivers">
+      <section class="container" style="padding: 3rem 1rem;">
+        <h2 style="margin-bottom: 2rem;">My Saved Caregivers</h2>
+        <div id="saved-caregivers-container" class="services-grid-fiverr">
+          <p class="loading">Loading saved caregivers...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-service-category">
+      <!-- Service Category Hero Section -->
+      <section class="hero-service-category">
+        <div class="hero-content">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1rem;">
+            <span id="service-icon" style="font-size: 3rem;"></span>
+          </div>
+          <h1 id="service-category-title">Available Caregivers</h1>
+          <p id="service-category-description" style="font-size: 1.1rem; margin-top: 1rem; opacity: 0.95;"></p>
+          <div style="margin-top: 1.5rem;">
+            <a href="#/" class="hero-back-btn">← Back to Services</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Caregivers List Section -->
+      <section id="caregivers-section" class="container" style="padding-top: 3rem;">
+        <div id="caregivers-container" class="services-grid">
+          <p class="loading">Loading caregivers...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-caregiver-detail">
+      <div class="caregiver-detail-container container">
+        <div class="detail-left">
+          <nav class="breadcrumb">
+            <a href="#/client/dashboard">Dashboard</a> / <a href="" id="detail-category-link"><span
+                id="detail-category-breadcrumb">Service</span></a> / <span id="detail-name-breadcrumb">Caregiver</span>
+          </nav>
+
+          <h1 id="detail-title" class="detail-main-title">Expert Caregiving Services</h1>
+
+          <div class="caregiver-header">
+            <img id="detail-avatar" src="" alt="Caregiver" class="detail-avatar-img">
+            <div class="caregiver-meta">
+              <div class="name-badge">
+                <span id="detail-name" class="caregiver-fullname">Caregiver Name</span>
+                <span id="detail-badge-placeholder"></span>
+              </div>
+              <div class="rating-info">
+                <span class="detail-stars">★★★★★</span>
+                <span id="detail-rating" class="detail-score">4.9</span>
+                <span class="detail-count">(1k+ reviews)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-gallery">
+            <img id="detail-cover" src="" alt="Service Cover" class="main-gallery-img">
+          </div>
+
+          <div class="detail-section">
+            <h2 class="section-title">About This Service</h2>
+            <p id="detail-description">Description goes here...</p>
+          </div>
+
+          <div class="detail-section">
+            <h2 class="section-title">Reviews</h2>
+            <div id="detail-reviews" class="reviews-list">
+              <!-- Dynamically populated reviews -->
+            </div>
+          </div>
+
+          <div class="detail-section about-seller-section">
+            <h2 class="section-title">About The Caregiver</h2>
+            <div class="about-caregiver-card">
+              <div class="seller-profile-header">
+                <img id="detail-avatar-large" src="" alt="Caregiver" class="about-avatar">
+                <div class="about-meta">
+                  <h3 id="detail-name-large">Caregiver Name</h3>
+                  <p id="detail-role">Service Provider</p>
+                </div>
+              </div>
+              <div class="seller-stats">
+                <div class="stat-item">
+                  <span class="stat-label">From</span>
+                  <span class="stat-value">Lagos, Nigeria</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Member since</span>
+                  <span class="stat-value">Jan 2024</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Avg. response time</span>
+                  <span class="stat-value">1 hour</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Last delivery</span>
+                  <span class="stat-value">1 day</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-right">
+          <div class="booking-sticky-card">
+            <div class="package-tabs">
+              <div class="package-tab active">Standard</div>
+              <div class="package-tab">Basic</div>
+              <div class="package-tab">Premium</div>
+            </div>
+            <div class="package-content">
+              <div class="package-header">
+                <span class="package-title">Care Package</span>
+                <span id="detail-price" class="package-price">₦2,500</span>
+              </div>
+              <p class="package-description">Professional and compassionate care tailored to your specific needs.</p>
+              <div class="package-features">
+                <ul>
+                  <li><span class="tick">✓</span> Verified Caregiver</li>
+                  <li><span class="tick">✓</span> Background Checked</li>
+                  <li><span class="tick">✓</span> Flexible Scheduling</li>
+                </ul>
+              </div>
+              <button class="book-btn cta-btn-fiverr" id="hire-btn-large">Continue</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Contact Button -->
+      <button id="floating-contact-btn" class="floating-contact-btn-fiverr">
+        <span class="chat-icon">💬</span>
+        <span id="floating-contact-text">Contact me</span>
+      </button>
+
+
+
+      <!-- Floating Message Modal -->
+      <div id="floating-message-modal" class="floating-message-modal hidden">
+        <div class="floating-modal-header">
+          <div class="modal-caregiver-info">
+            <img id="modal-caregiver-avatar" src="" alt="Caregiver" class="modal-avatar">
+            <div>
+              <h4 id="modal-caregiver-name">Caregiver Name</h4>
+              <span class="modal-status">Typically responds in a few hours</span>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="close-floating-modal">&times;</button>
+        </div>
+        <div class="floating-modal-body" id="floating-modal-messages">
+          <!-- Messages will be dynamically populated here -->
+        </div>
+        <div class="floating-modal-footer">
+          <input type="text" id="floating-message-input" placeholder="Type your message..." />
+          <button id="floating-send-btn" class="floating-send-btn">Send</button>
+        </div>
+      </div>
+    </template>
+
+    <!-- Caregiver Signup Modal -->
+    <div id="signup-modal" class="modal hidden">
+      <div class="modal-content">
+        <span class="close-modal" onclick="closeSignupModal()">&times;</span>
+        <h2>Caregiver Registration</h2>
+        <form id="signup-form" onsubmit="submitSignup(event)">
+          <div class="form-group">
+            <label for="signup-name">Full Name</label>
+            <input type="text" id="signup-name" required />
+          </div>
+          <div class="form-group">
+            <label for="signup-email">Email Address</label>
+            <input type="email" id="signup-email" required />
+          </div>
+          <div class="form-group">
+            <label for="signup-role">Role/specialty</label>
+            <select id="signup-role" required
+              style="width:100%; padding: 0.75rem; border:1px solid #ddd; border-radius:6px;">
+              <option value="">Select Role</option>
+              <option value="Nurse Assistant">Nurse Assistant</option>
+              <option value="Nanny">Nanny</option>
+              <option value="Elderly Care">Elderly Care</option>
+              <option value="Physiotherapist">Physiotherapist</option>
+            </select>
+          </div>
+          <button type="submit" class="submit-btn" style="margin-top:1rem;">Register Now</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="modal hidden">
+      <div class="modal-content">
+        <span class="close-modal" onclick="closeBookingModal()">&times;</span>
+        <h2>Book <span id="modal-caregiver-name">Caregiver</span></h2>
+        <form id="booking-form" onsubmit="submitBooking(event)">
+          <input type="hidden" id="booking-caregiver-id" />
+          <div class="form-group">
+            <label for="booking-name">Your Name</label>
+            <input type="text" id="booking-name" required placeholder="Enter your full name" />
+          </div>
+          <div class="form-group">
+            <label for="booking-date">Date</label>
+            <input type="date" id="booking-date" required />
+          </div>
+          <div class="form-group">
+            <label for="booking-time">Time</label>
+            <input type="time" id="booking-time" />
+          </div>
+          <div class="form-group">
+            <label for="booking-notes">Notes (Optional)</label>
+            <textarea id="booking-notes" rows="3" placeholder="Describe specific care needs..."></textarea>
+          </div>
+          <button type="submit" class="submit-btn">Confirm Booking</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div id="review-modal" class="modal hidden">
+      <div class="modal-content">
+        <span class="close-modal" onclick="closeReviewModal()">&times;</span>
+        <h2>Rate Your Service</h2>
+        <form id="review-form" onsubmit="submitReview(event)">
+          <input type="hidden" id="review-caregiver-id" />
+          <div class="form-group" style="text-align:center;">
+            <div class="star-rating">
+              <input type="radio" id="star5" name="rating" value="5" /><label for="star5">★</label>
+              <input type="radio" id="star4" name="rating" value="4" /><label for="star4">★</label>
+              <input type="radio" id="star3" name="rating" value="3" /><label for="star3">★</label>
+              <input type="radio" id="star2" name="rating" value="2" /><label for="star2">★</label>
+              <input type="radio" id="star1" name="rating" value="1" /><label for="star1">★</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="review-comment">Comment (Optional)</label>
+            <textarea id="review-comment" rows="3" placeholder="How was the caregiver?"></textarea>
+          </div>
+          <button type="submit" class="submit-btn" style="background:var(--primary-green);">Submit Review</button>
+        </form>
+      </div>
+    </div>
+    <template id="view-how-it-works">
+      <!-- How It Works Hero Section -->
+      <section class="hero-how-it-works">
+        <div class="hero-content">
+          <div style="font-size: 3.5rem; margin-bottom: 1rem;">🏥</div>
+          <h1>How CarePro Works</h1>
+          <p style="font-size: 1.2rem; margin-top: 1rem; opacity: 0.95;">Find trusted care in three simple steps</p>
+        </div>
+      </section>
+
+      <!-- Steps Section -->
+      <section class="container" style="text-align:center; padding:3rem 1rem;">
+        <div
+          style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:2rem; margin-top:2rem;">
+          <div>
+            <h3>1. Find Care</h3>
+            <p>Browse verified caregivers by category or service type.</p>
+          </div>
+          <div>
+            <h3>2. Book & Pay</h3>
+            <p>Securely book your preferred caregiver and pay through the platform.</p>
+          </div>
+          <div>
+            <h3>3. Relax</h3>
+            <p>Get peace of mind knowing a professional is caring for your loved ones.</p>
+          </div>
+        </div>
+        <a href="#/" class="cta-btn" style="margin-top:2rem; display:inline-block;">Get Started</a>
+      </section>
+    </template>
+
+    <template id="view-trust">
+      <section class="container" style="padding:3rem 1rem; max-width:800px; margin:auto;">
+        <h2 style="text-align:center;">Trust & Safety</h2>
+        <p>Your safety is our priority. All caregivers on CarePro undergo a rigorous vetting process:</p>
+        <ul style="margin-top:1rem; line-height:1.6;">
+          <li><strong>Identity Verification:</strong> We verify government-issued IDs.</li>
+          <li><strong>Background Checks:</strong> Criminal record checks are mandatory.</li>
+          <li><strong>Certification Validation:</strong> We verify nursing and therapy licenses.</li>
+          <li><strong>Ongoing Reviews:</strong> Client feedback constantly monitors performance.</li>
+        </ul>
+      </section>
+    </template>
+
+    <template id="view-faq">
+      <section class="container" style="padding:3rem 1rem; max-width:800px; margin:auto;">
+        <h2 style="text-align:center;">Frequently Asked Questions</h2>
+        <div style="margin-top:2rem;">
+          <details style="margin-bottom:1rem; padding:1rem; background:white; border-radius:8px;">
+            <summary style="font-weight:bold; cursor:pointer;">Is CarePro free to join?</summary>
+            <p style="margin-top:0.5rem;">Yes, signing up as a client or caregiver is free. Fees apply only when
+              booking.</p>
+          </details>
+          <details style="margin-bottom:1rem; padding:1rem; background:white; border-radius:8px;">
+            <summary style="font-weight:bold; cursor:pointer;">How do I pay?</summary>
+            <p style="margin-top:0.5rem;">We support all major credit cards and bank transfers via our secure payment
+              gateway.</p>
+          </details>
+          <details style="margin-bottom:1rem; padding:1rem; background:white; border-radius:8px;">
+            <summary style="font-weight:bold; cursor:pointer;">Are caregivers insured?</summary>
+            <p style="margin-top:0.5rem;">Yes, all bookings made through CarePro are covered by our basic liability
+              insurance.</p>
+          </details>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-inbox">
+      <section class="container" style="padding:2rem 1rem;">
+        <h2>My Messages</h2>
+        <div id="inbox-container" class="services-grid">
+          <p class="loading">Loading messages...</p>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-chat">
+      <section class="container"
+        style="max-width:600px; margin: 2rem auto; padding:1rem; background:white; border-radius:8px; display:flex; flex-direction:column; height:80vh;">
+        <div
+          style="padding-bottom:1rem; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+          <h3 id="chat-with-name">Chat</h3>
+          <a href="#/messages" class="outline-btn" style="padding:0.2rem 0.6rem;">Back</a>
+        </div>
+        <div id="chat-messages" style="flex:1; overflow-y:auto; padding:1rem 0;">
+          <!-- Messages go here -->
+        </div>
+        <form id="chat-form" onsubmit="handleSendMessage(event)"
+          style="display:flex; gap:0.5rem; padding-top:1rem; border-top:1px solid #eee;">
+          <input type="hidden" id="chat-receiver-id">
+          <input type="text" id="chat-input" placeholder="Type a message..."
+            style="flex:1; padding:0.75rem; border:1px solid #ddd; border-radius:4px;" required>
+          <button type="submit" class="cta-btn">Send</button>
+        </form>
+      </section>
+    </template>
+
+  </main>
+
+  <footer style="background:#2c3e50; color:white; padding:2rem; text-align:center; margin-top:auto;">
+    <div style="margin-bottom:1rem;">
+      <a href="#/how-it-works" style="color:white; margin:0 1rem; text-decoration:none;">How it Works</a>
+      <a href="#/trust" style="color:white; margin:0 1rem; text-decoration:none;">Trust & Safety</a>
+      <a href="#/faq" style="color:white; margin:0 1rem; text-decoration:none;">FAQ</a>
+
+    </div>
+    <p>&copy; 2026 CarePro. All rights reserved.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
